@@ -43,9 +43,19 @@ if (!dbUrl) {
 // A Postgres on this machine has no such cap, so it gets production's ten.
 const POOL_MAX = appEnv() === 'development' && !isLocalDatabase(dbUrl) ? 4 : 10;
 
+// IDLE SOCKETS STAY OPEN FOR TEN MINUTES, not twenty seconds. The database is
+// on Supabase's free plan, where every byte leaving it counts against 5 GB a
+// month, and opening a connection is not free: a TLS handshake, a login through
+// the pooler and postgres.js reading the type catalogue (~380 rows) every time.
+// At 20s every connection closed between the one-minute alert sweeps, so the
+// sweep reopened them all day (30 Nov: ~20 new sockets in 10 minutes on a
+// quiet evening). Ten minutes outlasts the one- and five-minute sweeps, so the
+// sockets they use stay warm; ones opened for a burst still close. Not 0
+// (never): this pool shares the session pooler's client cap with the nightly
+// backup and with a restarting process's old pool.
 export const sql = postgres(dbUrl, pgOptions(dbUrl, {
   max: POOL_MAX,
-  idle_timeout: 20,
+  idle_timeout: 600,
   connect_timeout: 15,
 }));
 

@@ -1462,7 +1462,7 @@ export async function getBootstrap(): Promise<any> {
   // not: postgres.js hands each one a separate connection, so the boot read
   // demanded up to ten sockets from a pool of ten. On a warm pool that is ten
   // round trips' worth of latency overlapped into one; on a cold one — and
-  // idle_timeout closes them after 20s, so a quiet desk is always cold — it is
+  // idle_timeout closed them after 20s then (10 min now), so a quiet desk was always cold — it is
   // ten TLS handshakes, measured at ~1.3s against the dev database where a
   // query on an open socket costs ~145ms. That is the boot stall, and it also
   // meant one person signing in could hold the entire pool while doing it.
@@ -1689,7 +1689,7 @@ export async function getDeskSummary(): Promise<any> {
   // Same shape getBootstrap() carried: eleven queries in a Promise.all, which
   // reads as parallel and is not. postgres.js gives each one its own
   // connection, so the dashboard's first paint demanded eleven of them from a
-  // pool of four -- three waves -- and idle_timeout closes sockets after 20s,
+  // pool of four -- three waves -- and idle_timeout closed sockets after 20s (10 min now),
   // so a quiet desk pays to OPEN them. Measured against the dev database, where
   // one warm query costs ~139ms because the API is in Mumbai and the database
   // is in Tokyo: this endpoint took 2085ms, about fifteen sequential round
